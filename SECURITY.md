@@ -148,7 +148,7 @@ Security audit confirms:
 ## Dependency Management
 
 ### Direct Dependencies
-- **Runtime: none** — FuzzyScorer targets `net10.0` and ships zero runtime package
+- **Runtime: none** — FuzzyScorer targets `net11.0` and ships zero runtime package
   references. Only the .NET runtime BCL is required.
 - **Build-time only**: `Microsoft.SourceLink.GitHub` (`PrivateAssets="all"`) is used to
   embed source-control metadata. It is not shipped, does not flow to consumers, and is

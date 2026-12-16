@@ -2,7 +2,7 @@
 
 ## Quick reference
 
-- **.NET 10.0**, **C# 13**, class library shipped as NuGet package `FuzzyScorer` (zero runtime dependencies)
+- **.NET 11.0**, **C# 15**, class library shipped as NuGet package `FuzzyScorer` (zero runtime dependencies); SDK pinned in `global.json`
 - **xUnit** test project, 121 tests, `InternalsVisibleTo` exposes `internal` members to tests
 - Solution uses **`.slnx`** format (not `.sln`)
 - **CI workflow**: `.github/workflows/ci.yml` (build/format/test on push & PR) and `.github/workflows/publish.yml` (tag `v*.*.*` → build, test, pack, push to NuGet)

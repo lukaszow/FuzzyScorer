@@ -4,7 +4,7 @@
 [![NuGet Downloads](https://img.shields.io/nuget/dt/FuzzyScorer)](https://www.nuget.org/packages/FuzzyScorer)
 [![CI](https://github.com/lukaszow/FuzzyScorer/actions/workflows/ci.yml/badge.svg)](https://github.com/lukaszow/FuzzyScorer/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/github/license/lukaszow/FuzzyScorer)](LICENSE)
-[![.NET](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/download/dotnet/10.0)
+[![.NET](https://img.shields.io/badge/.NET-11.0-512BD4)](https://dotnet.microsoft.com/download/dotnet/11.0)
 [![Demo](https://img.shields.io/badge/demo-live%20word%20cloud-blueviolet)](https://github.com/lukaszow/FuzzyScorer.Demo)
 
 > [Polska wersja dokumentacji](README.pl.md)
@@ -23,7 +23,7 @@ Two entry points, both dependency-free:
 | At a glance | |
 |---|---|
 | Package | [`FuzzyScorer`](https://www.nuget.org/packages/FuzzyScorer) — MIT, zero runtime dependencies |
-| Runtime | .NET 10 (`net10.0`) |
+| Runtime | .NET 11 (`net11.0`) |
 | Algorithm | Levenshtein distance with a configurable threshold (0–50) |
 | Input | Raw text — Unicode NFC, punctuation, apostrophes, hyphens and diacritics are handled for you |
 | Output | Word counts, similarity groups, typo list with line numbers and suggestions |
@@ -106,7 +106,7 @@ it illustrates the concept rather than the current API surface.
 dotnet add package FuzzyScorer
 ```
 
-Requires the [.NET 10.0 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). The package
+Requires the [.NET 11.0 SDK](https://dotnet.microsoft.com/download/dotnet/11.0). The package
 ships XML documentation for full IntelliSense.
 
 ### Counting words with typo merging

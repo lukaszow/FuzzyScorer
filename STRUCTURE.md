@@ -19,7 +19,7 @@ This file documents the project structure and architectural patterns for the `Fu
 ├── pack.ps1                     # Script to build and pack NuGet package
 ├── nupkgs/                      # Output directory for built .nupkg files
 ├── FuzzyScorer/                 # Source code directory
-│   ├── FuzzyScorer.csproj       # .NET 10.0 project file
+│   ├── FuzzyScorer.csproj       # .NET 11.0 project file
 │   ├── WordScorer.cs            # Static word frequency and similarity API
 │   ├── WordScore.cs             # Data model for word analysis (immutable)
 │   ├── IFuzzyScorer.cs          # Interface for async fuzzy scoring
@@ -60,8 +60,8 @@ This file documents the project structure and architectural patterns for the `Fu
 - Subdirectories should correspond to sub-namespaces (e.g., `FuzzyScorer.Models`).
 
 ### 4. Technical Stack
-- Targeted for **.NET 10.0**.
-- Uses **C# 13** features.
+- Targeted for **.NET 11.0**.
+- Uses **C# 15** features.
 - Nullability is enabled; follow strict null safety.
 
 ## Security-Related Features

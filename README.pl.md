@@ -4,7 +4,7 @@
 [![NuGet Downloads](https://img.shields.io/nuget/dt/FuzzyScorer)](https://www.nuget.org/packages/FuzzyScorer)
 [![CI](https://github.com/lukaszow/FuzzyScorer/actions/workflows/ci.yml/badge.svg)](https://github.com/lukaszow/FuzzyScorer/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/github/license/lukaszow/FuzzyScorer)](LICENSE)
-[![.NET](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/download/dotnet/10.0)
+[![.NET](https://img.shields.io/badge/.NET-11.0-512BD4)](https://dotnet.microsoft.com/download/dotnet/11.0)
 [![Demo](https://img.shields.io/badge/demo-live%20word%20cloud-blueviolet)](https://github.com/lukaszow/FuzzyScorer.Demo)
 
 > [English documentation](README.md)
@@ -24,7 +24,7 @@ Dwa punkty wejścia, oba bez zależności:
 | W skrócie | |
 |---|---|
 | Pakiet | [`FuzzyScorer`](https://www.nuget.org/packages/FuzzyScorer) — MIT, zero zależności runtime |
-| Środowisko | .NET 10 (`net10.0`) |
+| Środowisko | .NET 11 (`net11.0`) |
 | Algorytm | odległość Levenshteina z konfigurowalnym progiem (0–50) |
 | Wejście | surowy tekst — Unicode NFC, interpunkcja, apostrofy, myślniki i diakrytyki obsługiwane automatycznie |
 | Wyjście | liczby wystąpień słów, grupy podobieństwa, lista literówek z numerami linii i sugestiami |
@@ -109,7 +109,7 @@ więc ilustruje koncepcję, a nie aktualne API.
 dotnet add package FuzzyScorer
 ```
 
-Wymaga [.NET 10.0 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). Pakiet zawiera
+Wymaga [.NET 11.0 SDK](https://dotnet.microsoft.com/download/dotnet/11.0). Pakiet zawiera
 dokumentację XML dla pełnego IntelliSense.
 
 ### Zliczanie słów z łączeniem literówek

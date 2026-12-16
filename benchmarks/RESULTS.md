@@ -3,8 +3,9 @@
 Measured with [BenchmarkDotNet](https://benchmarkdotnet.org/) 0.15.8, `ShortRun` job
 (3 warmup + 3 measured iterations) and `MemoryDiagnoser`.
 
-**Environment:** Intel Core i5-7400 3.00 GHz (4 cores), Windows 11 24H2,
-.NET SDK 10.0.201, .NET 10.0.5, X64 RyuJIT.
+**Environment (recorded before the .NET 11 migration):** Intel Core i5-7400 3.00 GHz
+(4 cores), Windows 11 24H2, .NET SDK 10.0.201, .NET 10.0.5, X64 RyuJIT. The project now
+targets `net11.0`.
 
 Run locally:
 

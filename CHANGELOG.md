@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Migrated the library, tests, and benchmarks to **.NET 11** (`net11.0`) and C# 15.
+  Added `global.json` pinning SDK 11.0.101 with feature-band roll-forward, and updated CI
+  and publishing workflows to `11.0.x`.
+
 ### Performance
 
 - **Faster deletion-variant index for thresholds 1–2.** Variant memberships use shared

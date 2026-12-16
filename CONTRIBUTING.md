@@ -5,7 +5,7 @@ workflow and the standards this project follows.
 
 ## Requirements
 
-- [.NET 10.0 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- [.NET 11.0 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
 
 ## Getting started
 

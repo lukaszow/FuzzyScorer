@@ -3,8 +3,8 @@
 This document defines the coding standards, architectural patterns, and rules for AI contributions to the `FuzzyScorer` project.
 
 ## Tech Stack
-- **Core**: .NET 10.0
-- **Language**: C# 13
+- **Core**: .NET 11.0
+- **Language**: C# 15
 - **Project Type**: Library
 
 ## Coding Standards
