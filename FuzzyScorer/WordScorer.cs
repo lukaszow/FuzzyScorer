@@ -3,8 +3,10 @@ using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Text.Unicode;
 using System.Threading;
 
 namespace FuzzyScorer
@@ -13,7 +15,7 @@ namespace FuzzyScorer
     /// Provides static helpers for word frequency counting and fuzzy word grouping
     /// using the Levenshtein edit distance.
     /// </summary>
-    public class WordScorer
+    public partial class WordScorer
     {
         /// <summary>Maximum allowed edit distance (50).</summary>
         public const int MaxEditDistanceLimit = 50;
@@ -59,7 +61,8 @@ namespace FuzzyScorer
         /// <summary>Buffers up to this size are stack-allocated; larger ones are pooled.</summary>
         private const int StackBufferThreshold = 512;
 
-        internal static readonly Regex WordNormalizationRegex = new Regex(@"[^\p{L}\p{N}'\u2019\-]+", RegexOptions.Compiled);
+        [GeneratedRegex(@"[^\p{L}\p{N}'\u2019\-]+")]
+        internal static partial Regex WordNormalizationRegex();
 
         private static readonly FuzzyScorerOptions DefaultOptions = new FuzzyScorerOptions();
 
@@ -120,10 +123,10 @@ namespace FuzzyScorer
             options.Validate();
 
             if (string.IsNullOrWhiteSpace(inputText))
-                return Array.Empty<WordScore>();
+                return [];
 
             var counts = CountWords(inputText, options, cancellationToken);
-            var results = new List<WordScore>(counts.Count);
+            List<WordScore> results = [with(capacity: counts.Count)];
 
             foreach (var entry in counts)
                 results.Add(new WordScore(entry.Key, entry.Value));
@@ -206,7 +209,7 @@ namespace FuzzyScorer
             options.Validate();
 
             if (string.IsNullOrWhiteSpace(inputText))
-                return Array.Empty<WordScore>();
+                return [];
 
             var allWords = NormalizeAndExtractWords(inputText, options, cancellationToken);
             return GroupBySimilarity(allWords, options, cancellationToken);
@@ -307,7 +310,7 @@ namespace FuzzyScorer
             ValidateEditDistance(maxEditDistance);
 
             if (string.IsNullOrWhiteSpace(inputText))
-                return Array.Empty<IReadOnlyList<string>>();
+                return [];
 
             var allWords = NormalizeAndExtractWords(inputText, cancellationToken);
             return BuildSimilarityGroups(allWords, maxEditDistance, cancellationToken);
@@ -447,7 +450,7 @@ namespace FuzzyScorer
             var groups = new List<List<string>>();
             var leaderLowers = new List<string>();
             var leaderLengths = new List<int>();
-            var groupByLowerWord = new Dictionary<string, int>(StringComparer.Ordinal);
+            Dictionary<string, int> groupByLowerWord = [with(StringComparer.Ordinal)];
             var budget = new ComparisonBudget(comparisonLimit);
             bool fuzzyEnabled = maxEditDistance > 0;
 
@@ -543,7 +546,7 @@ namespace FuzzyScorer
         {
             var uniqueWords = new List<string>();
             var lowerWords = new List<string>();
-            var indexByLowerWord = new Dictionary<string, int>(StringComparer.Ordinal);
+            Dictionary<string, int> indexByLowerWord = [with(StringComparer.Ordinal)];
 
             foreach (var word in words)
             {
@@ -823,8 +826,7 @@ namespace FuzzyScorer
             FuzzyScorerOptions options,
             CancellationToken cancellationToken)
         {
-            var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            var order = new List<string>();
+            OrderedDictionary<string, int> counts = [with(StringComparer.OrdinalIgnoreCase)];
 
             foreach (var (word, _) in EnumerateWords(inputText, options, cancellationToken))
             {
@@ -835,13 +837,12 @@ namespace FuzzyScorer
                 else
                 {
                     counts.Add(word, 1);
-                    order.Add(word);
                 }
             }
 
-            var results = new List<KeyValuePair<string, int>>(order.Count);
-            foreach (var word in order)
-                results.Add(new KeyValuePair<string, int>(word, counts[word]));
+            List<KeyValuePair<string, int>> results = [with(capacity: counts.Count)];
+            foreach (var entry in counts)
+                results.Add(entry);
 
             return results;
         }
@@ -882,27 +883,23 @@ namespace FuzzyScorer
         /// </summary>
         internal static string NormalizeUnicode(string text, bool ignoreDiacritics)
         {
-            try
-            {
-                if (!ignoreDiacritics)
-                    return text.Normalize(NormalizationForm.FormC);
-
-                var decomposed = text.Normalize(NormalizationForm.FormD);
-                var builder = new StringBuilder(decomposed.Length);
-
-                foreach (char character in decomposed)
-                {
-                    if (CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark)
-                        builder.Append(character);
-                }
-
-                return builder.ToString().Normalize(NormalizationForm.FormC);
-            }
-            catch (ArgumentException)
-            {
-                // Invalid surrogate pairs cannot be normalized; process the raw text instead.
+            // Invalid surrogate pairs cannot be normalized; process the raw text instead.
+            if (!Utf16.IsValid(text))
                 return text;
+
+            if (!ignoreDiacritics)
+                return text.Normalize(NormalizationForm.FormC);
+
+            var decomposed = text.Normalize(NormalizationForm.FormD);
+            var builder = new StringBuilder(decomposed.Length);
+
+            foreach (char character in decomposed)
+            {
+                if (CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark)
+                    builder.Append(character);
             }
+
+            return builder.ToString().Normalize(NormalizationForm.FormC);
         }
 
         /// <summary>
@@ -920,30 +917,120 @@ namespace FuzzyScorer
         /// </summary>
         internal static List<string> TokenizeLine(string line, int maxWordLength, bool stripEdgeHyphens)
         {
-            var normalized = WordNormalizationRegex.Replace(line, " ");
             var words = new List<string>();
+            int segmentStart = 0;
 
-            foreach (var rawWord in normalized.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+            foreach (var match in WordNormalizationRegex().EnumerateMatches(line))
             {
-                var word = NormalizeWord(rawWord, stripEdgeHyphens);
-                if (word.Length == 0 || word.Length > maxWordLength)
-                    continue;
+                if (match.Index > segmentStart)
+                {
+                    AddToken(
+                        words,
+                        line.AsSpan(segmentStart, match.Index - segmentStart),
+                        maxWordLength,
+                        stripEdgeHyphens);
+                }
 
-                words.Add(word);
+                segmentStart = match.Index + match.Length;
+            }
+
+            if (segmentStart < line.Length)
+            {
+                AddToken(
+                    words,
+                    line.AsSpan(segmentStart),
+                    maxWordLength,
+                    stripEdgeHyphens);
             }
 
             return words;
         }
 
-        private static string NormalizeWord(string word, bool stripEdgeHyphens)
+        private static void AddToken(
+            List<string> words,
+            ReadOnlySpan<char> rawWord,
+            int maxWordLength,
+            bool stripEdgeHyphens)
         {
             // Apostrophes are removed instead of treated as separators so that
             // contractions remain a single token ("don't" -> "dont").
-            var normalized = word
-                .Replace("'", string.Empty)
-                .Replace("\u2019", string.Empty);
+            int apostropheCount = 0;
+            foreach (char character in rawWord)
+            {
+                if (character is '\'' or '\u2019')
+                    apostropheCount++;
+            }
 
-            return stripEdgeHyphens ? normalized.Trim('-') : normalized;
+            if (apostropheCount == 0)
+            {
+                AddNormalizedToken(words, rawWord, maxWordLength, stripEdgeHyphens);
+                return;
+            }
+
+            int bufferLength = rawWord.Length - apostropheCount;
+            if (bufferLength == 0)
+                return;
+
+            if (bufferLength <= StackBufferThreshold)
+            {
+                Span<char> buffer = stackalloc char[bufferLength];
+                RemoveApostrophes(rawWord, buffer);
+                AddNormalizedToken(words, buffer, maxWordLength, stripEdgeHyphens);
+                return;
+            }
+
+            char[] rented = ArrayPool<char>.Shared.Rent(bufferLength);
+            try
+            {
+                RemoveApostrophes(rawWord, rented.AsSpan(0, bufferLength));
+                AddNormalizedToken(
+                    words,
+                    rented.AsSpan(0, bufferLength),
+                    maxWordLength,
+                    stripEdgeHyphens);
+            }
+            finally
+            {
+                ArrayPool<char>.Shared.Return(rented);
+            }
+        }
+
+        private static void RemoveApostrophes(ReadOnlySpan<char> rawWord, Span<char> destination)
+        {
+            int writeIndex = 0;
+            foreach (char character in rawWord)
+            {
+                if (character is not '\'' and not '\u2019')
+                    destination[writeIndex++] = character;
+            }
+        }
+
+        private static void AddNormalizedToken(
+            List<string> words,
+            ReadOnlySpan<char> word,
+            int maxWordLength,
+            bool stripEdgeHyphens)
+        {
+            if (stripEdgeHyphens)
+                word = TrimHyphens(word);
+
+            if (word.Length == 0 || word.Length > maxWordLength)
+                return;
+
+            words.Add(word.ToString());
+        }
+
+        private static ReadOnlySpan<char> TrimHyphens(ReadOnlySpan<char> word)
+        {
+            int start = 0;
+            int end = word.Length;
+
+            while (start < end && word[start] == '-')
+                start++;
+            while (end > start && word[end - 1] == '-')
+                end--;
+
+            return word[start..end];
         }
 
         /// <summary>
@@ -1004,7 +1091,7 @@ namespace FuzzyScorer
         /// </summary>
         private static long EstimateVariantCount(List<string> words, int maxDistance)
         {
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            HashSet<string> seen = [with(StringComparer.OrdinalIgnoreCase)];
             long total = 0;
 
             foreach (var word in words)
@@ -1098,9 +1185,9 @@ namespace FuzzyScorer
             {
                 _maxDistance = maxDistance;
                 _budget = budget;
-                _variantHeads = new Dictionary<ulong, int>(initialCapacity);
-                _variantGroups = new List<int>(initialCapacity);
-                _variantNext = new List<int>(initialCapacity);
+                _variantHeads = [with(capacity: initialCapacity)];
+                _variantGroups = [with(capacity: initialCapacity)];
+                _variantNext = [with(capacity: initialCapacity)];
             }
 
             public void Add(string word, int groupIndex)
@@ -1119,16 +1206,12 @@ namespace FuzzyScorer
                     int node = _variantGroups.Count;
                     _variantGroups.Add(groupIndex);
 
-                    if (_variantHeads.TryGetValue(hash, out int head))
-                    {
-                        _variantNext.Add(head);
-                        _variantHeads[hash] = node;
-                    }
-                    else
-                    {
-                        _variantNext.Add(-1);
-                        _variantHeads.Add(hash, node);
-                    }
+                    ref int head = ref CollectionsMarshal.GetValueRefOrAddDefault(
+                        _variantHeads,
+                        hash,
+                        out bool exists);
+                    _variantNext.Add(exists ? head : -1);
+                    head = node;
                 }
             }
 

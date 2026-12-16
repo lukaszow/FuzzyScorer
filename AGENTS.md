@@ -3,7 +3,7 @@
 ## Quick reference
 
 - **.NET 11.0**, **C# 15**, class library shipped as NuGet package `FuzzyScorer` (zero runtime dependencies); SDK pinned in `global.json`
-- **xUnit** test project, 121 tests, `InternalsVisibleTo` exposes `internal` members to tests
+- **xUnit** test project, 135 tests, `InternalsVisibleTo` exposes `internal` members to tests
 - Solution uses **`.slnx`** format (not `.sln`)
 - **CI workflow**: `.github/workflows/ci.yml` (build/format/test on push & PR) and `.github/workflows/publish.yml` (tag `v*.*.*` → build, test, pack, push to NuGet)
 - `GenerateDocumentationFile>true` — every public member needs `///` or it triggers CS1591 (keep the build at 0 warnings)
@@ -16,7 +16,7 @@
 dotnet build                          # Debug build (0 warnings expected)
 dotnet build -c Release               # Release build
 dotnet format --verify-no-changes     # Style/analyzer check used in CI
-dotnet test                           # Run all 121 tests
+dotnet test                           # Run all 135 tests
 dotnet test --filter "FullyQualifiedName~ScoringTests.Frequency_TypicalCase_ShouldCountCorrectly"  # single test
 dotnet pack -c Release -o ./nupkgs    # Package (see pack.ps1)
 dotnet run -c Release --project benchmarks/FuzzyScorer.Benchmarks  # BenchmarkDotNet suite
@@ -47,6 +47,7 @@ FuzzyScorer.Tests/ScoringTests.cs         # xUnit — namespace `FuzzyScorer.Tes
 FuzzyScorer.Tests/CorrectnessTests.cs     # Normalization/validation/tie-break regressions
 FuzzyScorer.Tests/GroupingEquivalenceTests.cs  # Differential tests vs reference implementation
 FuzzyScorer.Tests/OptionsTests.cs         # Options, result enrichments, naming aliases
+FuzzyScorer.Tests/ModernizationTests.cs   # Source-generated regex, UTF-16, ordering regressions
 benchmarks/FuzzyScorer.Benchmarks/        # BenchmarkDotNet suite (RESULTS.md holds numbers)
 nupkgs/                                   # local pack output (gitignored; not a package source)
 ```
@@ -56,7 +57,7 @@ nupkgs/                                   # local pack output (gitignored; not a
 - XML docs (`///`) required on all public members; nullable enabled — never return `null` from collection-returning methods
 - `OrdinalIgnoreCase` comparisons; `ToLowerInvariant()` for culture-safe normalization
 - Prefer LINQ over manual loops; result types are immutable (get-only props, validated constructors)
-- `internal` helpers (`NormalizeUnicode`, `TokenizeLine`, `NormalizeAndExtractWords`, `NormalizeAndExtractWordsWithLines`, `CountWords`, `BuildSimilarityGroups`, `GetWordGroups`, `WordNormalizationRegex`) are test entry points via `InternalsVisibleTo`
+- `internal` helpers (`NormalizeUnicode`, `TokenizeLine`, `NormalizeAndExtractWords`, `NormalizeAndExtractWordsWithLines`, `CountWords`, `BuildSimilarityGroups`, `GetWordGroups`, `WordNormalizationRegex()`) are test entry points via `InternalsVisibleTo`
 
 ## Security limits (public constants on `WordScorer`)
 

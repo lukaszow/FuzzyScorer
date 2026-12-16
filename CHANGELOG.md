@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Migrated the library, tests, and benchmarks to **.NET 11** (`net11.0`) and C# 15.
   Added `global.json` pinning SDK 11.0.101 with feature-band roll-forward, and updated CI
   and publishing workflows to `11.0.x`.
+- Adopted .NET 11 / C# 15 capabilities: `[GeneratedRegex]` tokenization,
+  `Utf16.IsValid` before Unicode normalization, collection-expression arguments,
+  `OrderedDictionary` for ordered word counts, and AOT/trimming analyzers
+  (`IsAotCompatible`). Removed duplicated project properties from the root props file.
 
 ### Performance
 
@@ -19,11 +23,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   node arrays instead of one list per hash, failed lookups reuse generated variants, and
   deletion hashes are computed from prefix hashes. Grouping 10,000 unique words at
   `maxEditDistance: 2` drops from ~104 ms / 34 MB to ~43 ms / 17 MB.
+- **Allocation-free tokenization:** `TokenizeLine` scans regex matches with spans and
+  normalizes words without intermediate strings; `FuzzyScorer` avoids duplicate
+  validation/dictionary lookups and deduplicates line numbers in a single pass.
 
 ### Tests
 
 - Added deletion-index regression tests and a 10,000-word performance test with time and
-  allocation budgets (121 tests total).
+  allocation budgets.
+- Added modernization regression tests for span tokenization, regex generation, UTF-16
+  validation, ordered counts, and async line-number deduplication (135 tests total).
 
 ## [2.3.0] - 2026-10-23
 

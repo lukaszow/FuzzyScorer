@@ -56,7 +56,7 @@ namespace FuzzyScorer
         /// <exception cref="ArgumentNullException">Thrown if errors is null.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown if a size is negative.</exception>
         public FuzzyScorerResult(int originalSize, int compressedSize, IEnumerable<ErrorEntry> errors)
-            : this(originalSize, compressedSize, errors, maxEditDistance: 0, Array.Empty<WordGroup>())
+            : this(originalSize, compressedSize, errors, maxEditDistance: 0, wordGroups: [])
         {
         }
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -73,7 +74,8 @@ namespace FuzzyScorer
         {
             ValidateSensitivity(sensitivity);
             cancellationToken.ThrowIfCancellationRequested();
-            return Task.Run(() => Score(inputText, sensitivity, cancellationToken), cancellationToken);
+            var options = CreateOptions(sensitivity);
+            return Task.Run(() => Analyze(inputText, options, cancellationToken), cancellationToken);
         }
 
         /// <summary>
@@ -86,13 +88,17 @@ namespace FuzzyScorer
         /// <exception cref="ArgumentNullException">Thrown if <paramref name="options"/> is null.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown if an option is out of range.</exception>
         /// <exception cref="OperationCanceledException">Thrown if the operation is cancelled.</exception>
+        [SuppressMessage(
+            "Performance",
+            "CA1822:Mark members as static",
+            Justification = "Instance API mirroring IFuzzyScorer; callers use it through the class.")]
         public Task<FuzzyScorerResult> ScoreAsync(string inputText, FuzzyScorerOptions options, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(options);
             options.Validate();
 
             cancellationToken.ThrowIfCancellationRequested();
-            return Task.Run(() => Score(inputText, options, cancellationToken), cancellationToken);
+            return Task.Run(() => Analyze(inputText, options, cancellationToken), cancellationToken);
         }
 
         private static void ValidateSensitivity(double sensitivity)
@@ -123,29 +129,33 @@ namespace FuzzyScorer
                 return new FuzzyScorerResult(
                     totalWords: 0,
                     uniqueGroups: 0,
-                    errors: Array.Empty<ErrorEntry>(),
+                    errors: [],
                     maxEditDistance: options.MaxEditDistance,
-                    wordGroups: Array.Empty<WordGroup>());
+                    wordGroups: []);
             }
 
             var wordsWithLines = WordScorer.NormalizeAndExtractWordsWithLines(
                 inputText, options, cancellationToken);
             int totalWords = wordsWithLines.Count;
 
-            var freqDict = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            var wordLineMap = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, int> freqDict = [with(StringComparer.OrdinalIgnoreCase)];
+            Dictionary<string, List<int>> wordLineMap = [with(StringComparer.OrdinalIgnoreCase)];
 
             foreach (var (word, lineNumber) in wordsWithLines)
             {
-                freqDict[word] = freqDict.TryGetValue(word, out int count) ? count + 1 : 1;
+                ref int frequency = ref CollectionsMarshal.GetValueRefOrAddDefault(freqDict, word, out _);
+                frequency++;
 
-                if (!wordLineMap.TryGetValue(word, out var lines))
-                {
-                    lines = new List<int>();
-                    wordLineMap[word] = lines;
-                }
+                ref List<int>? lines = ref CollectionsMarshal.GetValueRefOrAddDefault(
+                    wordLineMap,
+                    word,
+                    out bool lineExists);
+                if (!lineExists)
+                    lines = new List<int>(1);
 
-                lines.Add(lineNumber);
+                // Occurrences arrive in line order, so only repeated lines need skipping.
+                if (lines!.Count == 0 || lines[^1] != lineNumber)
+                    lines.Add(lineNumber);
             }
 
             var groups = WordScorer.BuildSimilarityGroups(
@@ -201,9 +211,8 @@ namespace FuzzyScorer
                     continue;
                 }
 
-                var lineNumbers = wordLineMap.TryGetValue(word, out var lines)
-                    ? lines.Distinct().OrderBy(x => x).ToList()
-                    : new List<int>();
+                if (!wordLineMap.TryGetValue(word, out var lineNumbers))
+                    lineNumbers = [];
 
                 errors.Add(new ErrorEntry(
                     word,
