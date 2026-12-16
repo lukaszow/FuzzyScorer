@@ -27,7 +27,7 @@ Two entry points, both dependency-free:
 | Algorithm | Levenshtein distance with a configurable threshold (0–50) |
 | Input | Raw text — Unicode NFC, punctuation, apostrophes, hyphens and diacritics are handled for you |
 | Output | Word counts, similarity groups, typo list with line numbers and suggestions |
-| Cost | ~3 ms for 10,000 words without merging, ~32 ms with typo merging (see [Performance](#performance)) |
+| Cost | ~3 ms for 10,000 words without merging, ~10 ms with typo merging (see [Performance](#performance)) |
 | Safety | Hard caps on input size, word count and comparison budget — no unbounded quadratic work |
 
 ## Use cases
@@ -331,9 +331,9 @@ Measured with BenchmarkDotNet on unique words of 4–10 characters (see
 
 | Scenario | Time | Allocated |
 |---|---:|---:|
-| `GroupSimilarWords`, 10,000 words, `maxEditDistance: 1` | 32 ms | 11 MB |
-| `GroupSimilarWords`, 10,000 words, `maxEditDistance: 2` | 104 ms | 34 MB |
-| `GroupSimilarWords`, 1,000 words, `maxEditDistance: 1` | 1.9 ms | 1.2 MB |
+| `GroupSimilarWords`, 10,000 words, `maxEditDistance: 1` | 9.9 ms | 6.3 MB |
+| `GroupSimilarWords`, 10,000 words, `maxEditDistance: 2` | 43 ms | 17 MB |
+| `GroupSimilarWords`, 1,000 words, `maxEditDistance: 1` | 0.85 ms | 0.63 MB |
 | `GetWordFrequencies`, 10,000 words | 3.3 ms | 2.6 MB |
 
 Before 2.2.0 the 10,000-word grouping cases exceeded the comparison budget and threw

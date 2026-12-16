@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Performance
+
+- **Faster deletion-variant index for thresholds 1–2.** Variant memberships use shared
+  node arrays instead of one list per hash, failed lookups reuse generated variants, and
+  deletion hashes are computed from prefix hashes. Grouping 10,000 unique words at
+  `maxEditDistance: 2` drops from ~104 ms / 34 MB to ~43 ms / 17 MB.
+
+### Tests
+
+- Added deletion-index regression tests and a 10,000-word performance test with time and
+  allocation budgets (121 tests total).
+
 ## [2.3.0] - 2026-10-23
 
 ### Added

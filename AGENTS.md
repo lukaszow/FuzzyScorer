@@ -3,7 +3,7 @@
 ## Quick reference
 
 - **.NET 10.0**, **C# 13**, class library shipped as NuGet package `FuzzyScorer` (zero runtime dependencies)
-- **xUnit** test project, 114 tests, `InternalsVisibleTo` exposes `internal` members to tests
+- **xUnit** test project, 121 tests, `InternalsVisibleTo` exposes `internal` members to tests
 - Solution uses **`.slnx`** format (not `.sln`)
 - **CI workflow**: `.github/workflows/ci.yml` (build/format/test on push & PR) and `.github/workflows/publish.yml` (tag `v*.*.*` → build, test, pack, push to NuGet)
 - `GenerateDocumentationFile>true` — every public member needs `///` or it triggers CS1591 (keep the build at 0 warnings)
@@ -16,7 +16,7 @@
 dotnet build                          # Debug build (0 warnings expected)
 dotnet build -c Release               # Release build
 dotnet format --verify-no-changes     # Style/analyzer check used in CI
-dotnet test                           # Run all 114 tests
+dotnet test                           # Run all 121 tests
 dotnet test --filter "FullyQualifiedName~ScoringTests.Frequency_TypicalCase_ShouldCountCorrectly"  # single test
 dotnet pack -c Release -o ./nupkgs    # Package (see pack.ps1)
 dotnet run -c Release --project benchmarks/FuzzyScorer.Benchmarks  # BenchmarkDotNet suite

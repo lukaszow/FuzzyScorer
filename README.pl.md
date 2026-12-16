@@ -28,7 +28,7 @@ Dwa punkty wejścia, oba bez zależności:
 | Algorytm | odległość Levenshteina z konfigurowalnym progiem (0–50) |
 | Wejście | surowy tekst — Unicode NFC, interpunkcja, apostrofy, myślniki i diakrytyki obsługiwane automatycznie |
 | Wyjście | liczby wystąpień słów, grupy podobieństwa, lista literówek z numerami linii i sugestiami |
-| Koszt | ~3 ms dla 10 000 słów bez scalania, ~32 ms ze scalaniem literówek (zob. [Wydajność](#wydajność)) |
+| Koszt | ~3 ms dla 10 000 słów bez scalania, ~10 ms ze scalaniem literówek (zob. [Wydajność](#wydajność)) |
 | Bezpieczeństwo | twarde limity rozmiaru wejścia, liczby słów i budżetu porównań — brak nieograniczonej pracy kwadratowej |
 
 ## Zastosowania
@@ -335,9 +335,9 @@ przed/po w [`benchmarks/RESULTS.md`](benchmarks/RESULTS.md)):
 
 | Scenariusz | Czas | Alokacje |
 |---|---:|---:|
-| `GroupSimilarWords`, 10 000 słów, `maxEditDistance: 1` | 32 ms | 11 MB |
-| `GroupSimilarWords`, 10 000 słów, `maxEditDistance: 2` | 104 ms | 34 MB |
-| `GroupSimilarWords`, 1 000 słów, `maxEditDistance: 1` | 1,9 ms | 1,2 MB |
+| `GroupSimilarWords`, 10 000 słów, `maxEditDistance: 1` | 9,9 ms | 6,3 MB |
+| `GroupSimilarWords`, 10 000 słów, `maxEditDistance: 2` | 43 ms | 17 MB |
+| `GroupSimilarWords`, 1 000 słów, `maxEditDistance: 1` | 0,85 ms | 0,63 MB |
 | `GetWordFrequencies`, 10 000 słów | 3,3 ms | 2,6 MB |
 
 Przed wersją 2.2.0 grupowanie 10 000 słów przekraczało budżet porównań i rzucało

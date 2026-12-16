@@ -47,6 +47,9 @@ namespace FuzzyScorer
         /// <summary>Upper bound on deletion variants held in memory.</summary>
         private const long MaxIndexedVariants = 2_000_000;
 
+        /// <summary>Upper bound on up-front capacity reserved for the deletion index.</summary>
+        private const int MaxInitialVariantCapacity = 100_000;
+
         /// <summary>
         /// Minimum word count before the metric index pays for its overhead.
         /// Small inputs are faster with the linear scan and its early exit.
@@ -449,10 +452,14 @@ namespace FuzzyScorer
             bool fuzzyEnabled = maxEditDistance > 0;
 
             IWordIndex? index = null;
-            if (fuzzyEnabled && maxEditDistance <= DeletionIndexMaxEditDistance
-                && EstimateVariantCount(wordList, maxEditDistance) <= MaxIndexedVariants)
+            if (fuzzyEnabled && maxEditDistance <= DeletionIndexMaxEditDistance)
             {
-                index = new DeletionIndex(maxEditDistance, budget);
+                long estimatedVariants = EstimateVariantCount(wordList, maxEditDistance);
+                if (estimatedVariants <= MaxIndexedVariants)
+                {
+                    int initialCapacity = (int)Math.Min(estimatedVariants, MaxInitialVariantCapacity);
+                    index = new DeletionIndex(maxEditDistance, budget, initialCapacity);
+                }
             }
             else if (fuzzyEnabled && maxEditDistance <= IndexedSearchMaxEditDistance
                 && (forceIndex || wordList.Count >= IndexedSearchMinWords))
@@ -1070,54 +1077,76 @@ namespace FuzzyScorer
         /// </summary>
         private sealed class DeletionIndex : IWordIndex
         {
-            private const ulong FnvOffsetBasis = 14695981039346656037UL;
-            private const ulong FnvPrime = 1099511628211UL;
+            private const ulong HashBase = 0x9E3779B185EBCA87UL;
 
-            private readonly Dictionary<ulong, List<int>> _variants = new();
+            // Each variant hash points to the head of a linked list of group indices
+            // stored in the two parallel node arrays. This avoids allocating a list
+            // and backing array for every variant.
+            private readonly Dictionary<ulong, int> _variantHeads;
+            private readonly List<int> _variantGroups;
+            private readonly List<int> _variantNext;
             private readonly Dictionary<int, string> _leaders = new();
             private readonly HashSet<ulong> _generated = new();
             private readonly HashSet<int> _candidates = new();
             private readonly List<int> _orderedCandidates = new();
             private readonly ComparisonBudget _budget;
             private readonly int _maxDistance;
+            private string? _generatedWord;
+            private bool _generatedReady;
 
-            public DeletionIndex(int maxDistance, ComparisonBudget budget)
+            public DeletionIndex(int maxDistance, ComparisonBudget budget, int initialCapacity)
             {
                 _maxDistance = maxDistance;
                 _budget = budget;
+                _variantHeads = new Dictionary<ulong, int>(initialCapacity);
+                _variantGroups = new List<int>(initialCapacity);
+                _variantNext = new List<int>(initialCapacity);
             }
 
             public void Add(string word, int groupIndex)
             {
                 _leaders[groupIndex] = word;
-                _generated.Clear();
-                GenerateVariantHashes(word, _maxDistance);
+
+                // A failed lookup already generated this word's variants; reuse them
+                // instead of hashing the word a second time.
+                if (!_generatedReady || !string.Equals(_generatedWord, word, StringComparison.Ordinal))
+                    GenerateVariantHashes(word, _maxDistance);
+
+                _generatedReady = false;
 
                 foreach (ulong hash in _generated)
                 {
-                    if (!_variants.TryGetValue(hash, out var indices))
-                    {
-                        indices = new List<int>();
-                        _variants[hash] = indices;
-                    }
+                    int node = _variantGroups.Count;
+                    _variantGroups.Add(groupIndex);
 
-                    indices.Add(groupIndex);
+                    if (_variantHeads.TryGetValue(hash, out int head))
+                    {
+                        _variantNext.Add(head);
+                        _variantHeads[hash] = node;
+                    }
+                    else
+                    {
+                        _variantNext.Add(-1);
+                        _variantHeads.Add(hash, node);
+                    }
                 }
             }
 
             public int FindFirstMatch(string word, int maxDistance)
             {
-                _generated.Clear();
                 GenerateVariantHashes(word, maxDistance);
 
                 _candidates.Clear();
                 foreach (ulong hash in _generated)
                 {
-                    if (!_variants.TryGetValue(hash, out var indices))
+                    if (!_variantHeads.TryGetValue(hash, out int node))
                         continue;
 
-                    foreach (int index in indices)
-                        _candidates.Add(index);
+                    while (node >= 0)
+                    {
+                        _candidates.Add(_variantGroups[node]);
+                        node = _variantNext[node];
+                    }
                 }
 
                 if (_candidates.Count == 0)
@@ -1145,38 +1174,118 @@ namespace FuzzyScorer
 
             private void GenerateVariantHashes(string word, int maxDistance)
             {
-                _generated.Add(HashWithDeletions(word, -1, -1));
+                _generated.Clear();
 
-                if (maxDistance == 0)
-                    return;
+                int bufferLength = word.Length + 1;
 
-                for (int i = 0; i < word.Length; i++)
-                    _generated.Add(HashWithDeletions(word, i, -1));
-
-                if (maxDistance == 1)
-                    return;
-
-                for (int i = 0; i < word.Length; i++)
+                if (bufferLength <= StackBufferThreshold)
                 {
-                    for (int j = i + 1; j < word.Length; j++)
-                        _generated.Add(HashWithDeletions(word, i, j));
+                    Span<ulong> prefixes = stackalloc ulong[bufferLength];
+                    Span<ulong> powers = stackalloc ulong[bufferLength];
+                    PopulateVariantHashes(word, maxDistance, prefixes, powers);
+                }
+                else
+                {
+                    ulong[] rented = ArrayPool<ulong>.Shared.Rent(2 * bufferLength);
+                    try
+                    {
+                        PopulateVariantHashes(
+                            word,
+                            maxDistance,
+                            rented.AsSpan(0, bufferLength),
+                            rented.AsSpan(bufferLength, bufferLength));
+                    }
+                    finally
+                    {
+                        ArrayPool<ulong>.Shared.Return(rented);
+                    }
+                }
+
+                _generatedWord = word;
+                _generatedReady = true;
+            }
+
+            private void PopulateVariantHashes(
+                string word,
+                int maxDistance,
+                Span<ulong> prefixes,
+                Span<ulong> powers)
+            {
+                int length = word.Length;
+                prefixes[0] = 0;
+                powers[0] = 1;
+
+                for (int i = 0; i < length; i++)
+                {
+                    prefixes[i + 1] = (prefixes[i] * HashBase) + (ulong)(word[i] + 1);
+                    powers[i + 1] = powers[i] * HashBase;
+                }
+
+                _generated.Add(prefixes[length]);
+
+                if (maxDistance >= 1)
+                {
+                    for (int i = 0; i < length; i++)
+                        _generated.Add(HashWithDeletions(prefixes, powers, length, i, -1));
+                }
+
+                if (maxDistance >= 2)
+                {
+                    for (int i = 0; i < length; i++)
+                    {
+                        for (int j = i + 1; j < length; j++)
+                            _generated.Add(HashWithDeletions(prefixes, powers, length, i, j));
+                    }
                 }
             }
 
-            private static ulong HashWithDeletions(string word, int skipFirst, int skipSecond)
+            private static ulong HashWithDeletions(
+                ReadOnlySpan<ulong> prefixes,
+                ReadOnlySpan<ulong> powers,
+                int length,
+                int skipFirst,
+                int skipSecond)
             {
-                ulong hash = FnvOffsetBasis;
+                if (skipFirst < 0)
+                    return prefixes[length];
 
-                for (int i = 0; i < word.Length; i++)
+                ulong hash = HashSegment(prefixes, powers, 0, skipFirst);
+                int segmentStart = skipFirst + 1;
+
+                if (skipSecond >= 0)
                 {
-                    if (i == skipFirst || i == skipSecond)
-                        continue;
-
-                    hash ^= word[i];
-                    hash *= FnvPrime;
+                    hash = AppendSegment(hash, prefixes, powers, segmentStart, skipSecond);
+                    segmentStart = skipSecond + 1;
                 }
 
-                return hash;
+                return AppendSegment(hash, prefixes, powers, segmentStart, length);
+            }
+
+            private static ulong AppendSegment(
+                ulong hash,
+                ReadOnlySpan<ulong> prefixes,
+                ReadOnlySpan<ulong> powers,
+                int start,
+                int end)
+            {
+                int segmentLength = end - start;
+                if (segmentLength == 0)
+                    return hash;
+
+                ulong segment = prefixes[end] - (prefixes[start] * powers[segmentLength]);
+                return (hash * powers[segmentLength]) + segment;
+            }
+
+            private static ulong HashSegment(
+                ReadOnlySpan<ulong> prefixes,
+                ReadOnlySpan<ulong> powers,
+                int start,
+                int end)
+            {
+                int segmentLength = end - start;
+                return segmentLength == 0
+                    ? 0
+                    : prefixes[end] - (prefixes[start] * powers[segmentLength]);
             }
         }
 
