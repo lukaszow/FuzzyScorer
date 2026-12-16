@@ -4,7 +4,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <IsAotCompatible>true</IsAotCompatible>
     <PackageId>FuzzyScorer</PackageId>
-    <Version>2.3.0</Version>
+    <Version>2.4.0</Version>
     <Title>FuzzyScorer — Fuzzy Text Matching &amp; Word Grouping for .NET</Title>
     <Authors>Lukaszow</Authors>
     <Description>
@@ -26,7 +26,7 @@
     <PackageProjectUrl>https://github.com/lukaszow/FuzzyScorer</PackageProjectUrl>
     <RepositoryType>git</RepositoryType>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageReleaseNotes>2.3.0 — Options API (limits, MinWordLengthForFuzzy, IgnoreDiacritics, StripEdgeHyphens, Grouping, TieBreak), enriched results (WordGroup, MaxEditDistance, SuggestedText, IsCertain), clearer property names with obsolete aliases, and synchronous FuzzyScorer.Score overloads.</PackageReleaseNotes>
+    <PackageReleaseNotes>2.4.0 — .NET 11 / C# 15 modernization: source-generated regex span tokenization, UTF-16 validation, ordered word counting, AOT/trimming compatibility, and allocation/lookup performance improvements.</PackageReleaseNotes>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
