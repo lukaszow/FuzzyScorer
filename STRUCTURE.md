@@ -12,6 +12,8 @@ This file documents the project structure and architectural patterns for the `Fu
 ├── STRUCTURE.md                 # This file
 ├── README.md                    # Project documentation
 ├── README.pl.md                 # Polish documentation
+├── ARCHITECTURE.md              # Architecture and usage diagrams (English)
+├── ARCHITECTURE.pl.md           # Architecture and usage diagrams (Polish)
 ├── CHANGELOG.md                 # Release history
 ├── SECURITY.md                  # Security policy and threat model
 ├── DEVELOPMENT.md               # Development notes and guidelines

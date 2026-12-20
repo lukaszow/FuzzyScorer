@@ -93,6 +93,7 @@ więc ilustruje koncepcję, a nie aktualne API.
 
 - [Szybki start](#szybki-start)
 - [Jak to działa](#jak-to-działa)
+- [Architektura i diagramy](ARCHITECTURE.pl.md)
 - [API](#api)
 - [Opcje](#opcje-fuzzyscoreroptions)
 - [Limity i bezpieczeństwo](#limity-i-bezpieczeństwo)
@@ -375,6 +376,7 @@ Nie. Metody statyczne działają od razu; API instancyjne to po prostu `new Fuzz
 
 ## Współpraca i dokumentacja
 
+- [ARCHITECTURE.pl.md](ARCHITECTURE.pl.md) — architektura komponentów i diagramy użycia
 - [CONTRIBUTING.md](CONTRIBUTING.md) — budowanie, testy i zasady pull requestów
 - [DEVELOPMENT.md](DEVELOPMENT.md) — konfiguracja środowiska lokalnego
 - [SECURITY.md](SECURITY.md) — model zagrożeń i zgłaszanie podatności

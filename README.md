@@ -90,6 +90,7 @@ it illustrates the concept rather than the current API surface.
 
 - [Quick start](#quick-start)
 - [How it works](#how-it-works)
+- [Architecture & diagrams](ARCHITECTURE.md)
 - [API](#api)
 - [Options](#options-fuzzyscoreroptions)
 - [Limits & security](#limits--security)
@@ -372,6 +373,7 @@ No. The static methods work out of the box; the instance API is simply
 
 ## Contributing & docs
 
+- [ARCHITECTURE.md](ARCHITECTURE.md) — component architecture and usage diagrams
 - [CONTRIBUTING.md](CONTRIBUTING.md) — build, test, and pull-request guidelines
 - [DEVELOPMENT.md](DEVELOPMENT.md) — local setup and tooling
 - [SECURITY.md](SECURITY.md) — threat model and vulnerability reporting
